@@ -59,15 +59,13 @@ Rails.application.configure do
   # Set host to be used by links generated in mailer templates.
   config.action_mailer.default_url_options = { host: "example.com" }
 
-  # Specify outgoing SMTP server. Remember to add smtp/* credentials via bin/rails credentials:edit.
-  config.action_mailer.smtp_settings = {
-    user_name: ENV["MAILGUN_SMTP_LOGIN"],
-    password: ENV["MAILGUN_SMTP_PASSWORD"],
-    address: "smtp.mailgun.org",
-    port: 587,
-    authentication: :plain,
-    enable_starttls_auto: true
-  }
+  # Use the Mailgun HTTP API for email delivery.
+  config.after_initialize do
+    ActionMailer::Base.add_delivery_method :mailgun, MailgunDelivery
+    ActionMailer::Base.delivery_method = :mailgun
+  end
+
+  config.action_mailer.raise_delivery_errors = true
 
   # Enable locale fallbacks for I18n (makes lookups for any locale fall back to
   # the I18n.default_locale when a translation cannot be found).
