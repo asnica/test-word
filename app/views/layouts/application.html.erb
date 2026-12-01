@@ -27,6 +27,7 @@
   <% if current_user %>
     <nav>
       <span><%= current_user.name %></span>
+      <%= link_to "メインメニュー", main_menu_path %>
       <%= link_to "単語一覧", words_path %>
       <%= link_to "単語登録", new_word_path %>
       <%= link_to "タグ一覧", tags_path %>
