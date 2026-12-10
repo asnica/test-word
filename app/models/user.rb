@@ -5,6 +5,8 @@ class User < ApplicationRecord
 
   has_secure_password
 
+  normalizes :email, with: ->(email) { email.strip.downcase }
+
   scope :with_quiz_stats, -> {
     left_joins(quizzes: :quiz_questions)
     .where(quizzes: { completed: true })
@@ -19,5 +21,8 @@ class User < ApplicationRecord
   }
 
   validates :name, presence: true
-  validates :email, presence: true, uniqueness: true
+  validates :email,
+            presence: true,
+            uniqueness: true,
+            format: { with: URI::MailTo::EMAIL_REGEXP }
 end
