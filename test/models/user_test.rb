@@ -52,6 +52,34 @@ class UserTest < ActiveSupport::TestCase
     end
   end
 
+    test "password must be at least six characters" do
+    user = build_user(password: "12345", password_confirmation: "12345")
+
+    assert_not user.valid?
+    assert user.errors.of_kind?(:password, :too_short)
+  end
+
+  test "six character password is valid" do
+    user = build_user(password: "123456", password_confirmation: "123456")
+
+    assert user.valid?
+  end
+
+  test "password is required for new users" do
+    user = build_user(password: nil, password_confirmation: nil)
+
+    assert_not user.valid?
+    assert user.errors.of_kind?(:password, :blank)
+  end
+
+  test "user can be updated without changing password" do
+    user = build_user
+    user.save!
+    user.reload
+
+    assert user.update(name: "Updated User")
+  end
+
   private
 
   def build_user(**attributes)
