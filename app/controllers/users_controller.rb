@@ -1,5 +1,10 @@
 class UsersController < ApplicationController
   def new
+    if current_user
+      redirect_to main_menu_path
+      return
+    end
+
     @user = User.new
   end
 
@@ -17,12 +22,14 @@ class UsersController < ApplicationController
     end
   end
 
- def user_params
-  params.require(:user).permit(
-    :name,
-    :email,
-    :password,
-    :password_confirmation
-  )
- end
+  private
+
+  def user_params
+    params.require(:user).permit(
+      :name,
+      :email,
+      :password,
+      :password_confirmation
+    )
+  end
 end
