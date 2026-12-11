@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_24_175156) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_105515) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -84,6 +84,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_24_175156) do
     t.string "name"
     t.string "password_digest"
     t.datetime "updated_at", null: false
+    t.index ["email"], name: "index_users_on_email", unique: true
   end
 
   create_table "word_tags", force: :cascade do |t|
@@ -92,6 +93,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_24_175156) do
     t.datetime "updated_at", null: false
     t.bigint "word_id", null: false
     t.index ["tag_id"], name: "index_word_tags_on_tag_id"
+    t.index ["word_id", "tag_id"], name: "index_word_tags_on_word_id_and_tag_id",
+  unique: true
     t.index ["word_id"], name: "index_word_tags_on_word_id"
   end
 
