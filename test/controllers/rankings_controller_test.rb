@@ -8,7 +8,7 @@ class RankingsControllerTest < ActionDispatch::IntegrationTest
       password: "password"
     }
 
-    assert_redirected_to words_path
+    assert_redirected_to main_menu_path
   end
 
   test "should redirect to login when not logged in" do
@@ -89,5 +89,59 @@ class RankingsControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_select "p", text: /2問中\s*2問正解/
+  end
+
+    test "should assign the same rank to users with equal scores" do
+    quizzes(:two).update!(completed: true)
+
+    quiz_questions(:one).update!(
+      selected_answer: quiz_questions(:one).correct_answer
+    )
+
+    third_user = User.create!(
+      name: "Test User Three",
+      email: "test3@example.com",
+      password: "password",
+      password_confirmation: "password"
+    )
+
+    third_word = third_user.words.create!(
+      word: "apple",
+      meaning: "りんご"
+    )
+
+    third_quiz = third_user.quizzes.create!(completed: true)
+
+    third_quiz.quiz_questions.create!(
+      word: third_word,
+      position: 1,
+      selected_answer: "みかん",
+      correct_answer: "りんご"
+    )
+
+    login_as(users(:two))
+
+    get rankings_url
+
+    assert_response :success
+    assert_select "tbody tr", count: 3
+
+    assert_select "tbody tr:nth-child(1)" do
+      assert_select "td", text: "1位"
+      assert_select "td", text: "100.0％"
+    end
+
+    assert_select "tbody tr:nth-child(2)" do
+      assert_select "td", text: "1位"
+      assert_select "td", text: "100.0％"
+    end
+
+    assert_select "tbody tr:nth-child(3)" do
+      assert_select "td", text: "3位"
+      assert_select "td", text: "Test User Three"
+      assert_select "td", text: "0.0％"
+    end
+
+    assert_select "p", text: /1位でした/
   end
 end
