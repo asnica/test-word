@@ -144,4 +144,45 @@ class TagsControllerTest < ActionDispatch::IntegrationTest
     assert_select "body", text: /MyApple/
     assert_select "body", text: /OtherApple/, count: 0
   end
+
+    test "should redirect unauthenticated user to login" do
+    get tags_path
+
+    assert_redirected_to login_path
+  end
+
+  test "should not edit another user's tag" do
+    login_as(users(:one))
+
+    get edit_tag_path(tags(:two))
+
+    assert_response :not_found
+  end
+
+  test "should not update another user's tag" do
+    login_as(users(:one))
+
+    tag = tags(:two)
+    original_name = tag.name
+
+    patch tag_path(tag), params: {
+      tag: { name: "変更されたタグ" }
+    }
+
+    assert_response :not_found
+    assert_equal original_name, tag.reload.name
+  end
+
+  test "should not delete another user's tag" do
+    login_as(users(:one))
+
+    tag = tags(:two)
+
+    assert_no_difference("Tag.count") do
+      delete tag_path(tag)
+    end
+
+    assert_response :not_found
+    assert Tag.exists?(tag.id)
+  end
 end
