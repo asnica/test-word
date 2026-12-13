@@ -1,4 +1,5 @@
 require "test_helper"
+require "stringio"
 
 class WordsControllerTest < ActionDispatch::IntegrationTest
   def login_as(user)
@@ -350,5 +351,27 @@ end
 
     word = user.words.find_by!(word: "apple")
     assert_empty word.tags
+  end
+
+    test "should not create word with invalid image format" do
+    login_as(users(:one))
+
+    image = Rack::Test::UploadedFile.new(
+      StringIO.new("invalid image"),
+      "text/plain",
+      original_filename: "test.txt"
+    )
+
+    assert_no_difference("Word.count") do
+      post words_path, params: {
+        word: {
+          word: "apple",
+          meaning: "りんご",
+          image: image
+        }
+      }
+    end
+
+    assert_response :unprocessable_entity
   end
 end
