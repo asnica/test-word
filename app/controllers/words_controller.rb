@@ -70,8 +70,11 @@ class WordsController < ApplicationController
   end
 
   def destroy
-    @word.update(deleted_at: Time.current)
-    redirect_to words_path
+    if @word.update(deleted_at: Time.current)
+      redirect_to words_path
+    else
+      redirect_to word_path(@word), alert: "単語の削除に失敗しました"
+    end
   end
 
   private

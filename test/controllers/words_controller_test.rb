@@ -166,6 +166,10 @@ end
     end
 
     assert_redirected_to words_path
+
+    deleted_word = Word.unscoped.find_by(id: word.id)
+
+    assert_not_nil deleted_word.deleted_at
   end
 
   test "should search words case insensitively" do
@@ -350,5 +354,25 @@ end
 
     word = user.words.find_by!(word: "apple")
     assert_empty word.tags
+  end
+
+    test "should handle failure when deleting a word" do
+    user = users(:one)
+    login_as(user)
+
+    word = user.words.create!(
+      word: "apple",
+      meaning: "りんご"
+    )
+
+    word.update_column(:meaning, "")
+
+    assert_no_difference("Word.count") do
+      delete word_path(word)
+    end
+
+    assert_redirected_to word_path(word)
+    assert_equal "単語の削除に失敗しました", flash[:alert]
+    assert_nil word.reload.deleted_at
   end
 end
