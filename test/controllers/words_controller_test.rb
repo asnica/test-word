@@ -166,6 +166,10 @@ end
     end
 
     assert_redirected_to words_path
+
+    deleted_word = Word.unscoped.find_by(id: word.id)
+
+    assert_not_nil deleted_word.deleted_at
   end
 
   test "should search words case insensitively" do
@@ -350,5 +354,90 @@ end
 
     word = user.words.find_by!(word: "apple")
     assert_empty word.tags
+  end
+
+    test "should handle failure when deleting a word" do
+    user = users(:one)
+    login_as(user)
+
+    word = user.words.create!(
+      word: "apple",
+      meaning: "りんご"
+    )
+
+    word.update_column(:meaning, "")
+
+    assert_no_difference("Word.count") do
+      delete word_path(word)
+    end
+
+    assert_redirected_to word_path(word)
+    assert_equal "単語の削除に失敗しました", flash[:alert]
+    assert_nil word.reload.deleted_at
+  end
+
+    test "should redirect unauthenticated user to login" do
+    get words_path
+
+    assert_redirected_to login_path
+  end
+
+  test "should not show another user's word" do
+    login_as(users(:one))
+
+    get word_path(words(:two))
+
+    assert_response :not_found
+  end
+
+  test "should not edit another user's word" do
+    login_as(users(:one))
+
+    get edit_word_path(words(:two))
+
+    assert_response :not_found
+  end
+
+  test "should not update another user's word" do
+    login_as(users(:one))
+
+    word = words(:two)
+    original_meaning = word.meaning
+
+    patch word_path(word), params: {
+      word: { meaning: "変更された意味" }
+    }
+
+    assert_response :not_found
+    assert_equal original_meaning, word.reload.meaning
+  end
+
+  test "should not delete another user's word" do
+    login_as(users(:one))
+
+    word = words(:two)
+
+    assert_no_difference("Word.count") do
+      delete word_path(word)
+    end
+
+    assert_response :not_found
+    assert_nil word.reload.deleted_at
+  end
+
+  test "should not assign another user's tag when updating word" do
+    login_as(users(:one))
+
+    word = words(:one)
+    other_tag = tags(:two)
+
+    patch word_path(word), params: {
+      word: { meaning: "更新された意味" },
+      tag_ids: [ other_tag.id ]
+    }
+
+    assert_redirected_to word_path(word)
+    assert_equal "更新された意味", word.reload.meaning
+    assert_not_includes word.tags.reload, other_tag
   end
 end
