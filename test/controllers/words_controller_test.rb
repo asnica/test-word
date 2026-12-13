@@ -1,4 +1,6 @@
 require "test_helper"
+require "stringio"
+require "csv"
 
 class WordsControllerTest < ActionDispatch::IntegrationTest
   def login_as(user)
@@ -350,5 +352,109 @@ end
 
     word = user.words.find_by!(word: "apple")
     assert_empty word.tags
+  end
+
+    test "should not create word with invalid image format" do
+    login_as(users(:one))
+
+    image = Rack::Test::UploadedFile.new(
+      StringIO.new("invalid image"),
+      "text/plain",
+      original_filename: "test.txt"
+    )
+
+    assert_no_difference("Word.count") do
+      post words_path, params: {
+        word: {
+          word: "apple",
+          meaning: "りんご",
+          image: image
+        }
+      }
+    end
+
+    assert_response :unprocessable_entity
+  end
+
+    test "should export words as CSV" do
+    user = users(:one)
+    login_as(user)
+
+    user.words.create!(word: "apple", meaning: "りんご")
+
+    get words_path(format: :csv)
+
+    assert_response :success
+    assert_equal "text/csv", response.media_type
+    assert_includes response.headers["Content-Disposition"],
+      "words-#{Date.current}.csv"
+
+    rows = CSV.parse(response.body)
+
+    assert_equal [ "単語", "意味" ], rows.first
+    assert_includes rows, [ "apple", "りんご" ]
+  end
+
+  test "should export only matching words as CSV" do
+    user = users(:one)
+    login_as(user)
+
+    user.words.create!(word: "Apple", meaning: "りんご")
+    user.words.create!(word: "Banana", meaning: "バナナ")
+
+    get words_path(format: :csv), params: { keyword: "apple" }
+
+    assert_response :success
+
+    rows = CSV.parse(response.body)
+
+    assert_equal [
+      [ "単語", "意味" ],
+      [ "Apple", "りんご" ]
+    ], rows
+  end
+
+  test "should not export another user's words as CSV" do
+    user = users(:one)
+    other_user = users(:two)
+
+    user.words.create!(word: "MyApple", meaning: "自分の単語")
+    other_user.words.create!(word: "OtherApple", meaning: "他人の単語")
+
+    login_as(user)
+
+    get words_path(format: :csv), params: { keyword: "apple" }
+
+    assert_response :success
+
+    rows = CSV.parse(response.body)
+
+    assert_equal [
+      [ "単語", "意味" ],
+      [ "MyApple", "自分の単語" ]
+    ], rows
+  end
+
+  test "should not export deleted words as CSV" do
+    user = users(:one)
+    login_as(user)
+
+    user.words.create!(word: "apple", meaning: "りんご")
+
+    deleted_word = user.words.create!(
+      word: "banana",
+      meaning: "バナナ"
+    )
+
+    deleted_word.update!(deleted_at: Time.current)
+
+    get words_path(format: :csv)
+
+    assert_response :success
+
+    rows = CSV.parse(response.body)
+
+    assert_includes rows, [ "apple", "りんご" ]
+    assert_not_includes rows, [ "banana", "バナナ" ]
   end
 end
